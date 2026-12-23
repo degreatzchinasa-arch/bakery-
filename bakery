@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Butter Days — Cozy 3D Boutique Bakery</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f6ced7'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23dca058'/%3E%3Ccircle cx='24' cy='25' r='3.6' fill='%233b2116'/%3E%3Ccircle cx='40' cy='27' r='3.2' fill='%233b2116'/%3E%3Ccircle cx='31' cy='40' r='3.4' fill='%233b2116'/%3E%3C/svg%3E" />
+  <meta name="description" content="Cozy luxury pastel-pink 3D mobile bakery game featuring a fluted counter, curved glass pastry display, vintage Naira cash register, and animated 3D customers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --blush-50: #fff6f7;
+      --blush-100: #fce8ec;
+      --blush-200: #f6ced7;
+      --blush-300: #eea8b9;
+      --blush-400: #df7d97;
+      --blush-500: #c85877;
+      --cream-50: #fffcf8;
+      --cream-100: #f9f1e7;
+      --cream-200: #efe0ce;
+      --gold-300: #e7c98e;
+      --gold-500: #c59648;
+      --cocoa-700: #5a382c;
+      --cocoa-900: #352019;
+      --mint-500: #3d9a72;
+      --glass-bg: rgba(255, 250, 246, 0.84);
+      --glass-border: rgba(235, 198, 206, 0.72);
+      --shadow-soft: 0 12px 34px rgba(90, 56, 44, 0.14);
+      --shadow-btn: 0 6px 18px rgba(90, 56, 44, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #f9e4e8 0%, #fdf4ec 58%, #f2dfd8 100%);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--cocoa-900);
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      outline: none;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .brand-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      line-height: 1.05;
+      font-weight: 700;
+      font-style: italic;
+      margin: 0;
+      color: var(--cocoa-900);
+    }
+
+    .brand-tagline {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--blush-500);
+      margin-top: 2px;
+    }
+
+    .stats-cluster {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--cocoa-900);
+      box-shadow: var(--shadow-soft);
+      white-space: nowrap;
+      transition: transform 0.2s ease;
+    }
+
+    .stat-pill.pop {
+      transform: scale(1.1);
+    }
+
+    .stat-pill .naira-sym {
+      color: var(--blush-500);
+      font-weight: 800;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--cocoa-700);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-soft);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Floating Speech Bubble */
+    #speech-bubble {
+      position: fixed;
+      z-index: 12;
+      left: 50%;
+      top: 22%;
+      transform: translate(-50%, -100%) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      min-width: 174px;
+      max-width: min(260px, 76vw);
+      background: rgba(255, 253, 250, 0.96);
+      border: 2px solid var(--blush-200);
+      border-radius: 22px;
+      padding: 10px 13px 11px;
+      box-shadow: 0 14px 32px rgba(90, 56, 44, 0.18);
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+    }
+
+    #speech-bubble.visible {
+      opacity: 1;
+      transform: translate(-50%, -100%) scale(1);
+    }
+
+    #speech-bubble.shake {
+      animation: bubbleShake 0.4s ease;
+    }
+
+    #speech-bubble.happy {
+      background: linear-gradient(180deg, #fffdf9 0%, #fff0f4 100%);
+      border-color: var(--gold-300);
+    }
+
+    #speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -9px;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      background: rgba(255, 253, 250, 0.96);
+      border-right: 2px solid var(--blush-200);
+      border-bottom: 2px solid var(--blush-200);
+      transform: translateX(-50%) rotate(45deg);
+      border-bottom-right-radius: 4px;
+    }
+
+    #speech-bubble.happy::after {
+      background: #fff0f4;
+      border-color: var(--gold-300);
+    }
+
+    @keyframes bubbleShake {
+      0%, 100% { transform: translate(-50%, -100%) rotate(0deg); }
+      20% { transform: translate(calc(-50% - 8px), -100%) rotate(-2deg); }
+      45% { transform: translate(calc(-50% + 8px), -100%) rotate(2deg); }
+      70% { transform: translate(calc(-50% - 5px), -100%) rotate(-1deg); }
+    }
+
+    .bubble-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .bubble-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--cocoa-900);
+    }
+
+    .bubble-price {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--blush-500);
+      background: var(--blush-100);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .bubble-items {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bubble-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cocoa-700);
+      background: var(--cream-100);
+      border-radius: 10px;
+      padding: 4px 8px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .bubble-row.done {
+      background: #e6f6ee;
+      color: #216e4d;
+    }
+
+    .bubble-row-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bubble-glaze {
+      margin-top: 5px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--blush-500);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bubble-glaze-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(90, 56, 44, 0.2);
+    }
+
+    .bubble-happy-msg {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--blush-500);
+      text-align: center;
+      padding: 4px 2px;
+    }
+
+    /* Toast feedback */
+    #toast {
+      position: fixed;
+      left: 50%;
+      top: 72px;
+      z-index: 20;
+      transform: translate(-50%, -14px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(53, 32, 25, 0.9);
+      color: #fffaf5;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(53, 32, 25, 0.24);
+      white-space: nowrap;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Bottom Mobile Controls */
+    .hud-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    .frosting-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      box-shadow: var(--shadow-soft);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .frosting-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cocoa-700);
+      padding-left: 4px;
+      padding-right: 2px;
+      white-space: nowrap;
+    }
+
+    .glaze-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1.5px solid transparent;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--cocoa-900);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .glaze-chip:active {
+      transform: scale(0.94);
+    }
+
+    .glaze-chip.active {
+      background: #ffffff;
+      border-color: var(--blush-400);
+      box-shadow: 0 3px 10px rgba(200, 88, 119, 0.18);
+    }
+
+    .glaze-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(90, 56, 44, 0.18);
+    }
+
+    .action-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto 1.25fr;
+      gap: 8px;
+      width: min(620px, 100%);
+      padding: 9px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 26px;
+      box-shadow: 0 18px 42px rgba(90, 56, 44, 0.18);
+    }
+
+    .treat-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 68px;
+      border-radius: 18px;
+      border: 1.5px solid rgba(235, 198, 206, 0.8);
+      background: linear-gradient(180deg, #ffffff 0%, #fff4f1 100%);
+      color: var(--cocoa-900);
+      padding: 6px 4px;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .treat-btn:active {
+      transform: scale(0.93);
+    }
+
+    .treat-btn.need {
+      border-color: var(--blush-400);
+      background: linear-gradient(180deg, #ffffff 0%, #ffeef2 100%);
+    }
+
+    .treat-icon {
+      font-size: 1.55rem;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(90, 56, 44, 0.14));
+    }
+
+    .treat-name {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .treat-price {
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--blush-500);
+    }
+
+    .treat-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--cocoa-900);
+      color: #fffcf8;
+      font-size: 0.66rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .treat-badge.show {
+      display: inline-flex;
+    }
+
+    .undo-btn {
+      width: 48px;
+      min-height: 68px;
+      border-radius: 18px;
+      border: 1.5px solid var(--cream-200);
+      background: linear-gradient(180deg, #fffdf9 0%, #f5ebe0 100%);
+      color: var(--cocoa-700);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .undo-btn:active {
+      transform: scale(0.92);
+    }
+
+    .undo-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .undo-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .serve-btn {
+      min-height: 68px;
+      border-radius: 18px;
+      border: 1.5px solid #e9a3b6;
+      background: linear-gradient(180deg, #ec93ab 0%, #d46585 100%);
+      color: #ffffff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 10px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(200, 88, 119, 0.34);
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .serve-btn:active {
+      transform: scale(0.94);
+    }
+
+    .serve-btn.ready {
+      background: linear-gradient(180deg, #f089a7 0%, #c85275 100%);
+      border-color: var(--gold-300);
+      box-shadow: 0 0 0 3px rgba(231, 201, 142, 0.55), 0 12px 26px rgba(200, 82, 117, 0.42);
+      animation: servePulse 1.4s ease-in-out infinite;
+    }
+
+    .serve-btn:disabled {
+      opacity: 0.55;
+      animation: none;
+      cursor: default;
+    }
+
+    .serve-sub {
+      font-size: 0.65rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    @keyframes servePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+
+    /* Hint strip on very first frame */
+    .orbit-hint {
+      position: fixed;
+      right: 14px;
+      bottom: 146px;
+      z-index: 10;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--cocoa-700);
+      background: rgba(255, 252, 248, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .orbit-hint.fade {
+      opacity: 0;
+    }
+
+    /* Floating coin text */
+    .float-earned {
+      position: fixed;
+      z-index: 25;
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #216e4d;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.95);
+      pointer-events: none;
+      animation: floatUp 1.45s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      18% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+      100% { opacity: 0; transform: translate(-50%, -72px) scale(1); }
+    }
+
+    @media (max-width: 480px) {
+      .brand-badge { padding: 6px 11px; border-radius: 14px; }
+      .brand-title { font-size: 1.02rem; white-space: nowrap; }
+      .brand-tagline { font-size: 0.56rem; letter-spacing: 0.09em; white-space: nowrap; }
+      .stats-cluster { gap: 5px; }
+      .stat-pill { font-size: 0.74rem; padding: 5px 9px; gap: 4px; }
+      .icon-btn { width: 32px; height: 32px; }
+      .frosting-strip { gap: 4px; padding: 4px 6px; }
+      .frosting-label { font-size: 0.6rem; padding-left: 2px; }
+      .glaze-chip { padding: 4px 7px; font-size: 0.66rem; gap: 4px; }
+      .glaze-swatch { width: 9px; height: 9px; }
+      .orbit-hint { right: 50%; transform: translateX(50%); bottom: 138px; font-size: 0.62rem; white-space: nowrap; }
+      .action-dock {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 42px 1.18fr;
+        gap: 6px;
+        padding: 7px;
+      }
+      .treat-btn, .undo-btn, .serve-btn { min-height: 62px; border-radius: 15px; }
+      .undo-btn { width: 42px; }
+      .treat-icon { font-size: 1.38rem; }
+      .serve-btn { font-size: 0.84rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="brand-badge">
+      <span class="brand-title">Butter Days</span>
+      <span class="brand-tagline">Boutique Bakery</span>
+    </div>
+
+    <div class="stats-cluster">
+      <div class="stat-pill" id="naira-pill" aria-label="Total Naira Earnings">
+        <span class="naira-sym">₦</span>
+        <span id="naira-total">0</span>
+      </div>
+      <div class="stat-pill" aria-label="Customers Served">
+        <span>Served</span>
+        <span id="served-count">0</span>
+      </div>
+      <button class="icon-btn" id="sound-btn" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="sound-icon-off" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button class="icon-btn" id="reset-cam-btn" title="Reset Camera" aria-label="Reset Camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating 3D-tracked Customer Speech Bubble -->
+  <div id="speech-bubble" role="status" aria-live="polite"></div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <div class="orbit-hint" id="orbit-hint">Drag to orbit · Tap treats or buttons</div>
+
+  <!-- Bottom Controls -->
+  <footer class="hud-bottom">
+    <div class="frosting-strip" role="group" aria-label="Frosting and Topping Bowls">
+      <span class="frosting-label">Glaze</span>
+      <button class="glaze-chip active" data-glaze="none">
+        <span class="glaze-swatch" style="background:linear-gradient(135deg,#fffaf4,#e8d5c2)"></span>
+        <span>Classic</span>
+      </button>
+      <button class="glaze-chip" data-g
